@@ -4,6 +4,8 @@
 
 # The best open-source alternative to OpenAI Skydive
 
+> **Fork Notice (`opensky-skydive`):** For **AI coding agents and full Windows setup instructions** covering every customization in this fork (curved Bézier cursor, smooth rAF streaming text, focus-first 185-app Windows index, speculative streaming voice actions, warm UIA helper, and `Alt+V` shortcut), read **[`AI_SETUP.md`](AI_SETUP.md)** first.
+
 **Opensky is a free AI desktop agent for macOS, Windows and Linux.** Tell it what to do by voice or text. It can open apps, point to buttons, click, scroll and type across windows. Sign in with ChatGPT, use your own API key, or [keep everything on your computer](docs/local.md). Voice works as soon as you install it.
 
 **[Download Opensky](#download)** · [33-second demo](https://saadkamal.github.io/opensky/#demo) · [Quick start](#quick-start) · [Compare with Skydive](#opensky-vs-openai-skydive) · [FAQ](#frequently-asked-questions) · [74 languages](docs/languages/README.md)
