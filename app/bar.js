@@ -62,7 +62,9 @@ function resize(width, height) {
   size = { width, height };
   sky.send("resize", width, height);
 }
-function fit() {
+let fitRaf = 0;
+function fitNow() {
+  fitRaf = 0;
   setRoom();
   const width = wantedWidth();
   panel.style.width = width + "px";
@@ -70,7 +72,10 @@ function fit() {
   if (!height) return;
   resize(Math.max(width, size.width), Math.max(height, size.height));
   clearTimeout(shrink);
-  shrink = setTimeout(() => resize(width, panel.offsetHeight || height), 430);
+  shrink = setTimeout(() => resize(width, panel.offsetHeight || height), 280);
+}
+function fit() {
+  if (!fitRaf) fitRaf = requestAnimationFrame(fitNow);
 }
 new ResizeObserver(fit).observe(panel);
 // Moving to a shorter display can leave the panel itself unchanged. Fit
@@ -258,8 +263,10 @@ function reply(text) {
   return node;
 }
 // Keep the scroll container and unchanged paragraphs while the answer grows.
-// Replacing the sheet on each update drops keyboard focus and text selection.
-function showReply(text) {
+// Coalesce streaming token bursts into 1 DOM patch per animation frame.
+let pendingReplyText = null;
+let replyRaf = 0;
+function commitReply(text) {
   const next = reply(text);
   const current = document.querySelector("#sheet .reply");
   if (!current) return openSheet("reply", next);
@@ -277,6 +284,25 @@ function showReply(text) {
     current.focus({ preventScroll: true });
   current.scrollTop = top;
   refresh();
+}
+function showReply(text) {
+  pendingReplyText = text;
+  if (!document.querySelector("#sheet .reply")) {
+    pendingReplyText = null;
+    if (replyRaf) {
+      cancelAnimationFrame(replyRaf);
+      replyRaf = 0;
+    }
+    return commitReply(text);
+  }
+  if (!replyRaf) {
+    replyRaf = requestAnimationFrame(() => {
+      replyRaf = 0;
+      const latest = pendingReplyText;
+      pendingReplyText = null;
+      if (latest !== null) commitReply(latest);
+    });
+  }
 }
 // A problem or a decision. The main process sends the words and names the
 // action behind each button. Nothing here can approve anything.

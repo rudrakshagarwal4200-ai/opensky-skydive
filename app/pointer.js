@@ -23,7 +23,7 @@ class Pointer {
   }
   // `act` sends the input. It runs at most once, right after the last check.
   // `rest` is how long the pointer stays there first.
-  async borrow(target, check, act, rest = 15) {
+  async borrow(target, check, act, rest = 6) {
     await this.free(check);
     const home = this.cursor();
     const place = this.toScreen(target);
@@ -48,7 +48,7 @@ class Pointer {
         await ready();
       }
       await act(place);
-      await this.delay(30);
+      await this.delay(12);
     } finally {
       this.driver.unpin?.();
       try {

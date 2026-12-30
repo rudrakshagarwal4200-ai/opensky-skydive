@@ -64,6 +64,10 @@ const {
 const { LocalCommands, folders, programs, validate } = require("./commands");
 const { saveFile } = require("./save-file");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
+const { WindowsAppIndex, launchIndexedApp, focusRunningApp } = require("./windows-app-index");
+const { SpeculativeRunner } = require("./speculative");
+const windowsAppIndex = new WindowsAppIndex();
+if (process.platform === "win32") windowsAppIndex.refresh().catch(() => {});
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
@@ -2599,8 +2603,20 @@ async function openProgram(name) {
     await driver.launch(name);
     return;
   }
-  if (process.platform === "win32" && windowsApps.includes(name))
+  if (process.platform === "win32" && windowsApps.includes(name)) {
+    // Focus an already-open window instead of spawning a duplicate instance.
+    if (await focusRunningApp(name)) return;
     return openWindowsApp(name);
+  }
+  if (process.platform === "win32" && !programs[name]) {
+    if (await focusRunningApp(name)) return;
+    const match = windowsAppIndex.findApp(name, { minScore: 64 });
+    if (match)
+      return launchIndexedApp(match, {
+        openPath: (target) => shell.openPath(target),
+      });
+    throw Error("Could not find " + name + " on this PC.");
+  }
   const target = programs[name][mac ? 0 : 1];
   if (mac) {
     await promisify(execFile)("/usr/bin/open", ["-a", target]);
@@ -3588,11 +3604,50 @@ function connect() {
     preferences: [
       languageInstructions(config.language),
       config.preferences,
+      process.platform === "win32" &&
+        windowsAppIndex.catalogSummary(45) &&
+        "Installed apps on this PC (use `open` directly instead of searching the screen): " +
+          windowsAppIndex.catalogSummary(45),
       windowOnly.active &&
         "Only the selected window is shared. Use single native buttons at their centers, plain text or navigation keys. Use Page Up and Page Down to scroll. No global shortcuts, pointer gestures, app launches, clipboard or recording.",
     ]
       .filter(Boolean)
       .join("\n"),
+    onSpeculative: (() => {
+      const runner = new SpeculativeRunner({
+        enabled: config.speculativeActions !== false && !windowOnly.active,
+        findApp:
+          process.platform === "win32"
+            ? (q, opts) => windowsAppIndex.findApp(q, opts)
+            : null,
+        execute: async ({ action }) => {
+          if (action.type === "open" && action.app) {
+            if (!action.newWindow && (await focusRunningApp(action.app.name))) {
+              ui("status", tr("Switched to {name}", { name: action.app.name }));
+              return;
+            }
+            ui("status", tr("Opening {name}", { name: action.app.name }));
+            await launchIndexedApp(action.app, {
+              openPath: (target) => shell.openPath(target),
+            });
+          } else if (action.type === "scroll") {
+            const dy = action.direction === "down" ? -420 : 420;
+            await driver.scroll?.(dy);
+          } else if (action.type === "numbers") {
+            if (action.show) await showNumbers?.();
+            else numbers?.clear?.();
+          } else if (action.type === "tab") {
+            const key = action.direction === "next" ? "Tab" : "Tab";
+            const mods = action.direction === "next" ? ["Control"] : ["Control", "Shift"];
+            await driver.hotkey?.(mods, key);
+          } else if (action.type === "zoom") {
+            const key = action.direction === "in" ? "Equal" : "Minus";
+            await driver.hotkey?.(["Control"], key);
+          }
+        },
+      });
+      return (transcript, turn) => runner.consider(transcript, turn);
+    })(),
     cancel,
     working: () => busy,
     shortcuts,

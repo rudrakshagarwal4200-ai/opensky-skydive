@@ -40,10 +40,10 @@ test("a borrowed mouse can rest on the target for longer before the input", asyn
   await d.pointer.borrow(target, fine, act, 100);
   assert.deepEqual(
     d.log.filter(([kind]) => kind !== "move"),
-    [["wait", 15], ["input"], ["wait", 30]].concat([
+    [["wait", 6], ["input"], ["wait", 12]].concat([
       ["wait", 100],
       ["input"],
-      ["wait", 30],
+      ["wait", 12],
     ]),
   );
 });

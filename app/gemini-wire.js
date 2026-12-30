@@ -6,7 +6,7 @@ const { instructions } = require("./realtime");
 function prompt(preferences) {
   return (
     instructions +
-    "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. After success reply with one short sentence. Opensky shows your replies only as text. It has no voice and plays no sound, so say that if the user can't hear you.\nUser preferences: " +
+    "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration as soon as the user's intent is clear — do not stall or ask unnecessary questions. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. IMPORTANT: When the user asks to open or switch to an app that is already open (for example visible on the taskbar), NEVER launch a duplicate new instance — focus or restore the existing window instead. Only open a new window/instance when the user explicitly asks for a new one (e.g. 'new window', 'another chrome'). After success reply with one short sentence. Opensky shows your replies only as text. It has no voice and plays no sound, so say that if the user can't hear you.\nUser preferences: " +
     (preferences || "")
   );
 }
@@ -62,7 +62,11 @@ function google(key, model, preferences, tool = baseTool) {
         inputAudioTranscription: {},
         outputAudioTranscription: {},
         realtimeInputConfig: {
-          automaticActivityDetection: { silenceDurationMs: 260 },
+          automaticActivityDetection: {
+            silenceDurationMs: 130,
+            prefixPaddingMs: 60,
+            endOfSpeechSensitivity: "END_SENSITIVITY_HIGH",
+          },
         },
         contextWindowCompression: { slidingWindow: {} },
         sessionResumption: handle ? { handle } : {},

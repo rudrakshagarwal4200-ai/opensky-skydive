@@ -466,6 +466,7 @@ class Gemini {
         ? (turn.heard || "") + e.transcript
         : e.transcript;
       this.expect(turn, turn.heard);
+      this.onSpeculative?.(turn.heard, turn);
     }
     if (e.delta || e.visible || e.calls?.length) turn.answered = true;
     if (e.visible && turn.written !== null) {

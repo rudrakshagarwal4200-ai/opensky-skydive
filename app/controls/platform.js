@@ -198,12 +198,18 @@ function platformAccess() {
       // start, stop launching it regardless of which check asked for it.
       const startup = { failures: 0 };
       const reader = createKeys(undefined, undefined, startup);
+      const names = createKeys(undefined, 600_000, startup);
       return new Access(
-        createAdapter(undefined, {
-          startup,
-          reader,
-          names: createKeys(undefined, 30_000, startup),
-        }),
+        {
+          ...createAdapter(undefined, {
+            startup,
+            reader,
+            names,
+          }),
+          // Pre-warm the named-control helper alongside reader so the first
+          // local button lookup avoids the ~1.4s .NET cold-start penalty.
+          warm: (signal) => names.warm(signal),
+        },
         2000,
         new Access(reader, 2000),
         // One initial compiler startup plus a complete read-only UIA walk.
